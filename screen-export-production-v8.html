@@ -16,7 +16,7 @@
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.js"></script>
-</head>
+<script src="screen-baseline.js"></script></head>
 <body>
 <div class="wrap">
  <div class="top"><div><div class="brand">KWEIDER PRODUCTION EXPORTER V8</div><div class="sub">Deterministic frame renderer · fixed timeline · no DOM capture · no transition rewind</div></div><div class="pills"><div class="pill" id="auth">Checking admin…</div><div class="pill gold">PRODUCTION RENDER</div><div class="pill">IMAGE + TITLE SYNC</div></div></div>
@@ -39,7 +39,7 @@
   <section class="panel"><h2>Deterministic preview</h2><div class="preview"><canvas id="preview" width="1080" height="960"></canvas></div><div class="notice ok">V8 transition rule: each advertisement owns its own continuous timeline. The outgoing scene fades smoothly to black; the next scene then begins from its true frame 0. Image and main title use the same reveal clock.</div><div class="small" style="margin-top:10px">Final MP4 is generated frame-by-frame from frameIndex/fps. Browser animation timing is not used for the video timeline.</div></section>
  </div>
 </div>
-<iframe id="baselineFrame" class="hidden-frame" src="screen-admin.html" title="baseline"></iframe>
+
 <script>
 (()=>{
 'use strict';
@@ -60,7 +60,7 @@ function bitrateFor(mode,q){const c={standard:12000000,high:18000000,ultra:24000
 function setProgress(p,t){$('bar').style.width=`${clamp(p,0,1)*100}%`;$('progress').textContent=t}
 function setNotice(t,c=''){const n=$('notice');n.textContent=t;n.className='notice'+(c?' '+c:'')}
 async function ensureAdmin(){if(demoToken){const session=JSON.parse(sessionStorage.getItem('kweider-demo-export:'+demoToken)||'null');if(!session||Date.now()-session.createdAt>3600000)throw Error('انتهت جلسة التجربة؛ أعد التجهيز من المحرّر');$('auth').textContent='تجربة محلية — دون حفظ سحابي';return null;}const {data:{user}}=await db.auth.getUser();if(!user)throw new Error('Sign in to KWEIDER Screen Control first.');const {data,error}=await db.from('screen_admins').select('role').eq('user_id',user.id).maybeSingle();if(error)throw error;if(!data||data.role!=='admin')throw new Error('This account is not authorised.');$('auth').textContent=`Secure admin · ${user.email||''}`;return user}
-async function loadBaseline(){if(baseline.length)return baseline;const f=$('baselineFrame');if(f.contentDocument?.readyState!=='complete')await new Promise(r=>{let done=false;const x=()=>{if(done)return;done=true;r()};f.addEventListener('load',x,{once:true});setTimeout(x,3500)});try{baseline=f.contentWindow.eval('ORIGINAL.map(x=>({...x}))')}catch(e){throw new Error('Could not read baseline advertisements.')}return baseline}
+async function loadBaseline(){if(!baseline.length){if(!Array.isArray(window.KWEIDER_BASELINE))throw Error('تعذر تحميل قائمة الإعلانات الأصلية');baseline=structuredClone(window.KWEIDER_BASELINE);}return baseline}
 function norm(x){return{id:Number(x.id),en:x.en||'',ar:x.ar||'',price:x.price||'',oldPrice:x.oldPrice||'',save:x.save||'',labelEn:x.labelEn||'',labelAr:x.labelAr||'',img:x.img||null,zoom:1,x:0,y:0,active:true,displayOrder:Number(x.id),durationSec:8,bgGlobal:{color:'#050505'},bgOverrides:{}}}
 function merge(a,b){const o={...a,...(b||{})};o.id=Number(a.id);o.active=o.active!==false;o.displayOrder=Number(o.displayOrder??a.id);o.durationSec=clamp(Number(o.durationSec??7),4,30);o.zoom=Number(o.zoom??1);o.x=Number(o.x??0);o.y=Number(o.y??0);return o}
 async function signed(path){if(!path)return null;const {data,error}=await db.storage.from('screen-drafts').createSignedUrl(path,7200);return error?null:data.signedUrl}
