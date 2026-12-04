@@ -6,3 +6,7 @@ for(const file of ['screen-export-production.html','screen-export-production-v8.
 const exporter=fs.readFileSync(__dirname+'/../screen-export-production.html','utf8');assert(exporter.includes('window.KweiderDesign.render(ctx,ad,images,t,dur)'));assert(exporter.includes('screen-design-engine.js'));console.log('PASS: independent per-ad styles, horizon alignment, visibility, schedules, image/background rendering and shared exporter integration');
 
 for(const type of ['gallery-spotlight','camera-push','camera-pan'])E.render(c,{...a,visual:{sceneFx:{type,intensity:50},imageFx:{type:'push-halo',intensity:40}}},assets,3,8);
+
+// Large Arabic glyphs and multiline text grow beyond stale saved boxes.
+const metrics={measureText:s=>({width:s.length*90,actualBoundingBoxAscent:150,actualBoundingBoxDescent:65})};const large=E.textLayout(metrics,{font:'Arial',weight:'700',size:180,width:360,height:40,lineHeight:1.25},'محلاية دمشقية\nعرض خاص');assert(large.height>=large.lines.length*215);assert(large.width>=360);assert(large.ascent>=150);assert(large.descent>=65);
+const oldCalls=calls.length;E.render(c,{id:44,en:'Large headline',visual:{layers:Object.fromEntries(E.keys({}).map(k=>[k,{visible:k==='en',size:250,height:30,width:400}]))}},new Map(),3,8,{still:true});const textCalls=calls.slice(oldCalls);assert(!textCalls.some(x=>x[0]==='clip'));assert(textCalls.filter(x=>x[0]==='fillText').every(x=>x.length===4));
